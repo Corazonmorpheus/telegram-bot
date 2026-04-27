@@ -1,0 +1,159 @@
+import sqlite3
+import os
+import logging
+from telegram import (
+Update,
+InlineKeyboardButton,
+InlineKeyboardMarkup,
+)
+from telegram.ext import (
+Application,
+CommandHandler,
+CallbackQueryHandler,
+MessageHandler,
+filters,
+ContextTypes,
+)
+
+# ─────────────────────────────────────────────
+
+# CONFIGURATION  ← Edit these values
+
+# ─────────────────────────────────────────────
+
+BOT_TOKEN = “8427401587:AAHYUksS4JJ7RovlcH2bpCoomqnnfxPNi58”
+OWNER_ID = 7929296544          # Your Telegram ID
+BOT_USERNAME = “dreamy_bot”   # ← Replace with your bot’s @username (no @)
+REFERRALS_NEEDED = 5          # Number of referrals required for Task 2
+
+# ─────────────────────────────────────────────
+
+# DATABASE SETUP
+
+# ─────────────────────────────────────────────
+
+DB_PATH = “dreamy_bot.db”
+
+def init_db():
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+c.execute(”””
+CREATE TABLE IF NOT EXISTS users (
+user_id     INTEGER PRIMARY KEY,
+username    TEXT,
+full_name   TEXT,
+referred_by INTEGER,          – user_id of referrer (NULL if none)
+task1_done  INTEGER DEFAULT 0,
+task2_done  INTEGER DEFAULT 0,
+task3_done  INTEGER DEFAULT 0,
+joined_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+“””)
+c.execute(”””
+CREATE TABLE IF NOT EXISTS referrals (
+referrer_id INTEGER,
+referred_id INTEGER,
+PRIMARY KEY (referrer_id, referred_id)
+)
+“””)
+conn.commit()
+conn.close()
+
+def get_user(user_id):
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+c.execute(“SELECT * FROM users WHERE user_id = ?”, (user_id,))
+row = c.fetchone()
+conn.close()
+return row
+
+def upsert_user(user_id, username, full_name, referred_by=None):
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+c.execute(”””
+INSERT INTO users (user_id, username, full_name, referred_by)
+VALUES (?, ?, ?, ?)
+ON CONFLICT(user_id) DO NOTHING
+“””, (user_id, username, full_name, referred_by))
+conn.commit()
+conn.close()
+
+def set_task(user_id, task_num):
+col = f”task{task_num}_done”
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+c.execute(f”UPDATE users SET {col} = 1 WHERE user_id = ?”, (user_id,))
+conn.commit()
+conn.close()
+
+def get_referral_count(user_id):
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+c.execute(“SELECT COUNT(*) FROM referrals WHERE referrer_id = ?”, (user_id,))
+count = c.fetchone()[0]
+conn.close()
+return count
+
+def add_referral(referrer_id, referred_id):
+“”“Returns True if this referral is new.”””
+conn = sqlite3.connect(DB_PATH)
+c = conn.cursor()
+try:
+c.execute(
+“INSERT INTO referrals (referrer_id, referred_id) VALUES (?, ?)”,
+(referrer_id, referred_id),
+)
+conn.commit()
+inserted = True
+except sqlite3.IntegrityError:
+inserted = False
+conn.close()
+return inserted
+
+# ─────────────────────────────────────────────
+
+# HELPERS
+
+# ─────────────────────────────────────────────
+
+def ref_link(user_id):
+return f”https://t.me/{BOT_USERNAME}?start=ref_{user_id}”
+
+def task1_kb():
+return InlineKeyboardMarkup([[InlineKeyboardButton(“✅ I have signed up”, callback_data=“task1_signed”)]])
+
+def task2_kb():
+return InlineKeyboardMarkup([[InlineKeyboardButton(“📊 Check my referrals”, callback_data=“task2_check”)]])
+
+def task3_kb():
+return InlineKeyboardMarkup([[InlineKeyboardButton(“✅ I have traded”, callback_data=“task3_done”)]])
+
+# ─────────────────────────────────────────────
+
+# /start  HANDLER
+
+# ─────────────────────────────────────────────
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+user = update.effective_user
+args = context.args  # text after /start
+referred_by = None
+ref_message = ""
+
+# Check if user arrived via a referral link
+if args and args[0].startswith("ref_"):
+    try:
+        referrer_id = int(args[0].split("_")[1])
+        if referrer_id != user.id:  # can't refer yourself
+            referred_by = referrer_id
+            ref_message = (
+                "🔗 *You joined via a referral link!*\n"
+                "Your friend will get credit once you complete Task 1.\n\n"
+            )
+    except (ValueError, IndexError):
+        pass
+
+# Save user to DB (won't overwrite if already exists)
+upsert_user(user.id, user.username, user.full_name, referred_by)
+
+# Credit referral if valid
