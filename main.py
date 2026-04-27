@@ -21,9 +21,9 @@ ContextTypes,
 
 # ─────────────────────────────────────────────
 
-BOT_TOKEN = “8427401587:AAHYUksS4JJ7RovlcH2bpCoomqnnfxPNi58”
+BOT_TOKEN = "8427401587:AAHYUksS4JJ7RovlcH2bpCoomqnnfxPNi58"
 OWNER_ID = 7929296544          # Your Telegram ID
-BOT_USERNAME = “dreamy_bot”   # ← Replace with your bot’s @username (no @)
+BOT_USERNAME = "dreamy_bot"   # ← Replace with your bot's @username (no @)
 REFERRALS_NEEDED = 5          # Number of referrals required for Task 2
 
 # ─────────────────────────────────────────────
@@ -32,12 +32,12 @@ REFERRALS_NEEDED = 5          # Number of referrals required for Task 2
 
 # ─────────────────────────────────────────────
 
-DB_PATH = “dreamy_bot.db”
+DB_PATH = "dreamy_bot.db"
 
 def init_db():
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
-c.execute(”””
+c.execute("""
 CREATE TABLE IF NOT EXISTS users (
 user_id     INTEGER PRIMARY KEY,
 username    TEXT,
@@ -48,21 +48,21 @@ task2_done  INTEGER DEFAULT 0,
 task3_done  INTEGER DEFAULT 0,
 joined_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )
-“””)
-c.execute(”””
+""")
+c.execute("""
 CREATE TABLE IF NOT EXISTS referrals (
 referrer_id INTEGER,
 referred_id INTEGER,
 PRIMARY KEY (referrer_id, referred_id)
 )
-“””)
+""")
 conn.commit()
 conn.close()
 
 def get_user(user_id):
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
-c.execute(“SELECT * FROM users WHERE user_id = ?”, (user_id,))
+c.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
 row = c.fetchone()
 conn.close()
 return row
@@ -70,37 +70,37 @@ return row
 def upsert_user(user_id, username, full_name, referred_by=None):
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
-c.execute(”””
+c.execute("""
 INSERT INTO users (user_id, username, full_name, referred_by)
 VALUES (?, ?, ?, ?)
 ON CONFLICT(user_id) DO NOTHING
-“””, (user_id, username, full_name, referred_by))
+""", (user_id, username, full_name, referred_by))
 conn.commit()
 conn.close()
 
 def set_task(user_id, task_num):
-col = f”task{task_num}_done”
+col = f"task{task_num}_done"
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
-c.execute(f”UPDATE users SET {col} = 1 WHERE user_id = ?”, (user_id,))
+c.execute(f"UPDATE users SET {col} = 1 WHERE user_id = ?", (user_id,))
 conn.commit()
 conn.close()
 
 def get_referral_count(user_id):
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
-c.execute(“SELECT COUNT(*) FROM referrals WHERE referrer_id = ?”, (user_id,))
+c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id = ?", (user_id,))
 count = c.fetchone()[0]
 conn.close()
 return count
 
 def add_referral(referrer_id, referred_id):
-“”“Returns True if this referral is new.”””
+"""Returns True if this referral is new."""
 conn = sqlite3.connect(DB_PATH)
 c = conn.cursor()
 try:
 c.execute(
-“INSERT INTO referrals (referrer_id, referred_id) VALUES (?, ?)”,
+"INSERT INTO referrals (referrer_id, referred_id) VALUES (?, ?)",
 (referrer_id, referred_id),
 )
 conn.commit()
@@ -117,16 +117,16 @@ return inserted
 # ─────────────────────────────────────────────
 
 def ref_link(user_id):
-return f”https://t.me/{BOT_USERNAME}?start=ref_{user_id}”
+return f"https://t.me/{BOT_USERNAME}?start=ref_{user_id}"
 
 def task1_kb():
-return InlineKeyboardMarkup([[InlineKeyboardButton(“✅ I have signed up”, callback_data=“task1_signed”)]])
+return InlineKeyboardMarkup([[InlineKeyboardButton("✅ I have signed up", callback_data="task1_signed")]])
 
 def task2_kb():
-return InlineKeyboardMarkup([[InlineKeyboardButton(“📊 Check my referrals”, callback_data=“task2_check”)]])
+return InlineKeyboardMarkup([[InlineKeyboardButton("📊 Check my referrals", callback_data="task2_check")]])
 
 def task3_kb():
-return InlineKeyboardMarkup([[InlineKeyboardButton(“✅ I have traded”, callback_data=“task3_done”)]])
+return InlineKeyboardMarkup([[InlineKeyboardButton("✅ I have traded", callback_data="task3_done")]])
 
 # ─────────────────────────────────────────────
 
@@ -157,7 +157,6 @@ if args and args[0].startswith("ref_"):
 upsert_user(user.id, user.username, user.full_name, referred_by)
 
 # Credit referral if valid
-Damien:
 if referred_by:
     is_new = add_referral(referred_by, user.id)
     if is_new:
@@ -189,21 +188,21 @@ if referred_by:
 
 await show_main_menu(update, context, ref_message)
 
-async def show_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, extra=””):
+async def show_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, extra=""):
 user = update.effective_user
 text = (
-f”{extra}”
-f”👋 Welcome to *Dreamy Bot*, {user.first_name}!\n\n”
-“🎯 *Complete 3 tasks and earn ₦5,000!*\n\n”
-“📋 *Your Tasks:*\n”
-“1️⃣ Download CardCosmic & sign up\n”
-“2️⃣ Refer 5 friends to this bot\n”
-“3️⃣ Trade on CardCosmic → earn extra ₦5,000 bonus!\n\n”
-“💰 *Total possible reward: ₦10,000*\n\n”
-“Tap below to begin 👇”
+f"{extra}"
+f"👋 Welcome to *Dreamy Bot*, {user.first_name}!\n\n"
+"🎯 *Complete 3 tasks and earn ₦5,000!*\n\n"
+"📋 *Your Tasks:*\n"
+"1️⃣ Download CardCosmic & sign up\n"
+"2️⃣ Refer 5 friends to this bot\n"
+"3️⃣ Trade on CardCosmic → earn extra ₦5,000 bonus!\n\n"
+"💰 *Total possible reward: ₦10,000*\n\n"
+"Tap below to begin 👇"
 )
-kb = InlineKeyboardMarkup([[InlineKeyboardButton(“🚀 Start Task 1”, callback_data=“goto_task1”)]])
-await update.message.reply_text(text, parse_mode=“Markdown”, reply_markup=kb)
+kb = InlineKeyboardMarkup([[InlineKeyboardButton("🚀 Start Task 1", callback_data="goto_task1")]])
+await update.message.reply_text(text, parse_mode="Markdown", reply_markup=kb)
 
 # ─────────────────────────────────────────────
 
@@ -215,25 +214,25 @@ async def show_task1(update: Update, context: ContextTypes.DEFAULT_TYPE):
 query = update.callback_query
 await query.answer()
 text = (
-“📱 *Task 1 — Download CardCosmic*\n\n”
-“1. Download the *CardCosmic* app:\n”
-“   • [Google Play Store](https://play.google.com/store/search?q=cardcosmic)\n”
-“   • [Apple App Store](https://apps.apple.com/search?term=cardcosmic)\n\n”
-“2. Sign up using invitation code:\n”
-“   🔑 `JSEXD8`\n\n”
-“Once you’ve signed up, tap the button below ✅”
+"📱 *Task 1 — Download CardCosmic*\n\n"
+"1. Download the *CardCosmic* app:\n"
+"   • [Google Play Store](https://play.google.com/store/search?q=cardcosmic)\n"
+"   • [Apple App Store](https://apps.apple.com/search?term=cardcosmic)\n\n"
+"2. Sign up using invitation code:\n"
+"   🔑 `JSEXD8`\n\n"
+"Once you've signed up, tap the button below ✅"
 )
-await query.edit_message_text(text, parse_mode=“Markdown”, reply_markup=task1_kb(), disable_web_page_preview=True)
+await query.edit_message_text(text, parse_mode="Markdown", reply_markup=task1_kb(), disable_web_page_preview=True)
 
 async def task1_signed(update: Update, context: ContextTypes.DEFAULT_TYPE):
 query = update.callback_query
 await query.answer()
 await query.edit_message_text(
-“📸 *Great!* Please send a *screenshot* of your CardCosmic sign-up screen as proof.\n\n”
-“Our team will verify it and you’ll move on to Task 2!”,
-parse_mode=“Markdown”,
+"📸 *Great!* Please send a *screenshot* of your CardCosmic sign-up screen as proof.\n\n"
+"Our team will verify it and you'll move on to Task 2!",
+parse_mode="Markdown",
 )
-context.user_data[“awaiting_screenshot”] = True
+context.user_data["awaiting_screenshot"] = True
 
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 user = update.effective_user
@@ -373,18 +372,18 @@ await query.edit_message_text(text, parse_mode="Markdown", reply_markup=task3_kb
 
 async def task3_done_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
 query = update.callback_query
-await query.answer(“🎉 Task recorded!”, show_alert=False)
+await query.answer("🎉 Task recorded!", show_alert=False)
 set_task(query.from_user.id, 3)
 await query.edit_message_text(
-“🎊 *Congratulations!* You’ve completed all 3 tasks!\n\n”
-“✅ Task 1 — CardCosmic sign-up\n”
-“✅ Task 2 — 5 Referrals\n”
-“✅ Task 3 — Trade on CardCosmic\n\n”
-“💰 *Total reward: ₦10,000*\n\n”
-“Our team will process your reward shortly. Thank you for participating! 🙏”,
-parse_mode=“Markdown”,
+"🎊 *Congratulations!* You've completed all 3 tasks!\n\n"
+"✅ Task 1 — CardCosmic sign-up\n"
+"✅ Task 2 — 5 Referrals\n"
+"✅ Task 3 — Trade on CardCosmic\n\n"
+"💰 *Total reward: ₦10,000*\n\n"
+"Our team will process your reward shortly. Thank you for participating! 🙏",
+parse_mode="Markdown",
 
-reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(“✅ Task Completed”, callback_data=“task3_done”)]]),
+reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("✅ Task Completed", callback_data="task3_done")]]),
 )
 
 # ─────────────────────────────────────────────
@@ -395,17 +394,17 @@ reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(“✅ Task Completed�
 
 async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE):
 data = update.callback_query.data
-if data == “goto_task1”:
+if data == "goto_task1":
 await show_task1(update, context)
-elif data == “task1_signed”:
+elif data == "task1_signed":
 await task1_signed(update, context)
-elif data == “goto_task2”:
+elif data == "goto_task2":
 await show_task2(update, context)
-elif data == “task2_check”:
+elif data == "task2_check":
 await task2_check(update, context)
-elif data == “goto_task3”:
+elif data == "goto_task3":
 await show_task3(update, context)
-elif data == “task3_done”:
+elif data == "task3_done":
 await task3_done_cb(update, context)
 
 # ─────────────────────────────────────────────
@@ -425,5 +424,5 @@ app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
 print("🌙 Dreamy Bot is running...")
 app.run_polling()
 
-if name == “**main**”:
+if __name__ == "__main__":
 main()
